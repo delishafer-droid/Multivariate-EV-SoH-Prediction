@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EV Battery SoH Estimator</title>
+<meta name="claude:search" content="Interactive demo that estimates the State of Health (SoH) of a lithium-ion cell from one cycle of measurements such as voltage, current, charge times, resistance and temperature. It shows the predicted SoH, a health class and a gauge, lets you load real example cycles, and has a results tab comparing machine learning models. Blue and white dashboard with two tabs.">
+<style>
+:root{--bg:#f4f7fb;--fg:#14202e;--card:#fff;--mut:#5a6b7d;--line:#d5dde6;--blue:#4f8fc8;--ok:#2a9d8f;--warn:#d99a1c;--bad:#d9534f;--soft:#eaf1f8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1720;--fg:#e6edf5;--card:#18222e;--mut:#9fb0c2;--line:#2b3a4a;--blue:#6aa6dc;--soft:#1f2c3a;--ok:#4cc3b3;--warn:#e6b04a;--bad:#ef7a76}}
+:root[data-theme="dark"]{--bg:#0f1720;--fg:#e6edf5;--card:#18222e;--mut:#9fb0c2;--line:#2b3a4a;--blue:#6aa6dc;--soft:#1f2c3a;--ok:#4cc3b3;--warn:#e6b04a;--bad:#ef7a76}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Times New Roman",Georgia,serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.6rem;margin:.2rem 0 .1rem}p.sub{color:var(--mut);margin:0 0 14px}
+.bar{background:var(--blue);color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:14px}.bar b{font-size:1.15rem}
+.tabs,.seg{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:8px 14px}
+button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:1.15rem;margin:0 0 10px}
+.f{display:grid;grid-template-columns:1fr 120px;gap:6px 10px;align-items:center;margin:6px 0}.f label{font-size:.95rem}.f small{color:var(--mut)}
+input{font:inherit;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.big{font-size:3rem;font-weight:700;line-height:1.1}.badge{display:inline-block;color:#fff;border-radius:999px;padding:4px 14px;font-weight:700;margin-left:8px;vertical-align:middle}
+.gauge{position:relative;height:16px;border-radius:8px;margin:22px 0 6px;background:linear-gradient(90deg,var(--bad) 0 44%,var(--warn) 44% 67%,var(--ok) 67%)}
+.dot{position:absolute;top:-5px;width:6px;height:26px;background:var(--fg);border-radius:3px;transform:translateX(-3px)}
+.ticks{display:flex;justify-content:space-between;color:var(--mut);font-size:.8rem}
+table{border-collapse:collapse;width:100%}th{background:var(--blue);color:#fff;text-align:left}th,td{padding:7px 10px;border-bottom:1px solid var(--line)}td.b{font-weight:700}
+svg text{fill:var(--fg);font:12px "Times New Roman",serif}svg .mut{fill:var(--mut)}svg .w{fill:#fff}.note{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:.92rem;margin-top:12px}.hide{display:none}
+</style></head><body><div class="wrap">
+<h1>EV Battery State of Health Estimator</h1>
+<p class="sub">Estimate the SoH of a lithium-ion cell from one cycle of operating data.</p>
+<div class="seg" id="dsSeg"><button data-d="nasa" class="on">NASA PCoE</button><button data-d="calce">CALCE CS2</button></div>
+<div class="tabs"><button id="tP" class="on">Predict</button><button id="tG">Graphs</button><button id="tR">Model results</button></div>
+
+<section id="pP">
+ <div class="grid">
+  <div class="card"><h2>Cycle measurements</h2>
+   <div class="seg" id="exSeg"></div><div id="inputs"></div></div>
+  <div><div class="card"><h2>Estimated State of Health</h2>
+    <div><span class="big" id="soh">–</span><span class="badge" id="cls"></span></div>
+    <div class="gauge"><div class="dot" id="dot"></div></div>
+    <div class="ticks"><span>0.60</span><span>0.80</span><span>0.90</span><span>1.00</span></div>
+    <p id="cmp" class="sub" style="margin-top:12px"></p></div>
+   <div class="note" id="info"></div></div>
+ </div>
+</section>
+
+<section id="pG" class="hide">
+ <div class="card"><h2 id="gT"></h2><div id="g1"></div></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="card"><h2>Error of each model (RMSE, lower is better)</h2><div id="g2"></div></div>
+  <div class="card"><h2>Validation scheme (RMSE)</h2><div id="g3"></div></div>
+  <div class="card"><h2>Which features matter (mean |SHAP|)</h2><div id="g4"></div></div>
+  <div class="card"><h2>Health class: confusion matrix (Random Forest)</h2><div id="g5"></div></div>
+ </div>
+ <div class="note">All charts use leave-one-cell-out results from the project. The curve shows the demo model on a cell it never saw.</div>
+</section>
+
+<section id="pR" class="hide">
+ <div class="grid">
+  <div class="card"><h2>Regression: RMSE of SoH</h2><table id="tReg"></table></div>
+  <div class="card"><h2>Classification: macro-F1</h2><table id="tClf"></table></div>
+ </div>
+ <div class="note"><b>Validation:</b> leave-one-cell-out, so every score is for a cell the model had not seen. Shuffled K-fold would look much better (random forest RMSE 0.0093 instead of 0.0295 on NASA, 0.0045 instead of 0.0115 on CALCE), which is why it is not used.</div>
+</section>
+
+<div class="note">Research prototype trained on a few laboratory cells, not a battery management tool. Features must be computed exactly as in the project code. The class is read from the estimated SoH: Healthy ≥ 0.90, Degraded 0.80–0.90, End-of-life &lt; 0.80.</div>
+</div>
+<script>
+const P={"nasa":{"features":["v_mean","v_std","i_mean","t_mean","t_max","t_rise","chg_cc","chg_cv","chg_time","re","rct","cycle"],"mean":[3.4921,0.25341,1.84376,32.1611,39.4732,15.6237,2296.84,8086.73,10383.6,0.0608997,0.0848194,79.4231],"scale":[0.0502227,0.0150074,0.10679,0.996504,1.52487,1.28133,693.92,925.523,834.267,0.0101978,0.0113178,46.5154],"coef":[0.0557918,0.0162541,0.0438914,0.0775684,-0.118533,0.0499488,-0.00307692,0.00155106,-0.000838574,-0.0354565,0.030419,-0.0390922],"b":0.826439,"hold":"B0005","rmse":0.0172,"examples":[{"label":"Early life","soh":0.9883,"x":{"v_mean":3.5529,"v_std":0.23245,"i_mean":1.854,"t_mean":32.346,"t_max":38.526,"t_rise":13.891,"chg_cc":3158.7,"chg_cv":6989.3,"chg_time":10148.0,"re":0.044669,"rct":0.069456,"cycle":9.0}},{"label":"Mid life","soh":0.8389,"x":{"v_mean":3.511,"v_std":0.23295,"i_mean":1.811,"t_mean":32.858,"t_max":40.117,"t_rise":15.905,"chg_cc":2250.6,"chg_cv":8405.3,"chg_time":10656.0,"re":0.0564,"rct":0.081815,"cycle":84.0}},{"label":"Late life","soh":0.7057,"x":{"v_mean":3.4708,"v_std":0.23042,"i_mean":1.6764,"t_mean":33.174,"t_max":40.818,"t_rise":17.137,"chg_cc":1535.3,"chg_cv":9263.0,"chg_time":10798.0,"re":0.059556,"rct":0.088218,"cycle":159.0}}]},"calce":{"features":["v_mean","v_std","i_mean","chg_cc","chg_cv","chg_time","ir","cycle"],"mean":[3.65643,0.210908,0.900771,5411.99,2755.15,8167.13,0.107834,345.052],"scale":[0.0456143,0.00675881,0.264145,680.703,452.927,583.8,0.031814,202.905],"coef":[0.0114134,-0.00183464,0.0104034,0.0152729,-0.023125,-0.000132988,0.0252668,-0.0412611],"b":0.862783,"hold":"CS2_35","rmse":0.0165,"examples":[{"label":"Early life","soh":0.9392,"x":{"v_mean":3.6494,"v_std":0.2118,"i_mean":1.0996,"chg_cc":6153.1,"chg_cv":2256.4,"chg_time":8409.5,"ir":0.087737,"cycle":32.0}},{"label":"Mid life","soh":0.8596,"x":{"v_mean":3.626,"v_std":0.21083,"i_mean":1.0997,"chg_cc":5312.7,"chg_cv":2768.8,"chg_time":8081.5,"ir":0.094276,"cycle":330.0}},{"label":"Late life","soh":0.7688,"x":{"v_mean":3.6077,"v_std":0.21413,"i_mean":1.0996,"chg_cc":4712.4,"chg_cv":2833.4,"chg_time":7545.8,"ir":0.096002,"cycle":627.0}}]},"traj":{"nasa":{"n":168,"t":[1.006,1.0,0.994,0.994,0.994,0.994,0.994,0.989,0.988,0.988,0.988,0.983,0.982,0.982,0.976,0.976,0.976,0.977,0.976,1.0,1.001,0.995,0.989,0.989,0.989,0.983,0.983,0.982,0.976,0.977,1.003,0.992,0.986,0.98,0.977,0.975,0.969,0.966,0.96,0.96,0.958,0.954,0.957,0.955,0.949,0.943,0.94,0.971,0.966,0.957,0.952,0.946,0.943,0.94,0.935,0.929,0.926,0.924,0.921,0.918,0.913,0.907,0.907,0.901,0.899,0.896,0.89,0.887,0.884,0.882,0.879,0.873,0.87,0.867,0.861,0.859,0.858,0.864,0.853,0.848,0.845,0.845,0.842,0.839,0.833,0.828,0.828,0.825,0.822,0.87,0.847,0.838,0.83,0.827,0.822,0.819,0.816,0.813,0.807,0.805,0.802,0.799,0.805,0.81,0.802,0.796,0.787,0.788,0.788,0.785,0.779,0.776,0.776,0.773,0.771,0.768,0.765,0.765,0.762,0.776,0.779,0.768,0.762,0.759,0.756,0.754,0.751,0.748,0.745,0.742,0.742,0.739,0.745,0.751,0.742,0.739,0.734,0.734,0.734,0.731,0.728,0.725,0.725,0.723,0.72,0.717,0.714,0.714,0.714,0.717,0.737,0.726,0.72,0.717,0.714,0.711,0.711,0.708,0.706,0.706,0.706,0.703,0.703,0.701,0.698,0.697,0.709,0.718],"p":[0.961,0.948,0.947,0.951,0.952,0.95,0.95,0.96,0.965,0.964,0.967,0.973,0.973,0.975,0.968,0.972,0.974,0.978,0.977,0.966,0.969,0.964,0.966,0.964,0.975,0.972,0.968,0.969,0.964,0.964,0.985,0.969,0.957,0.959,0.959,0.96,0.949,0.956,0.957,0.943,0.941,0.941,0.935,0.937,0.941,0.934,0.931,0.955,0.937,0.934,0.931,0.93,0.918,0.926,0.913,0.909,0.912,0.912,0.908,0.903,0.904,0.892,0.891,0.88,0.888,0.885,0.881,0.882,0.883,0.873,0.869,0.869,0.864,0.864,0.856,0.855,0.852,0.864,0.844,0.841,0.839,0.84,0.824,0.831,0.822,0.823,0.817,0.816,0.819,0.852,0.821,0.82,0.82,0.812,0.813,0.818,0.797,0.804,0.807,0.795,0.793,0.797,0.799,0.789,0.788,0.784,0.78,0.783,0.773,0.771,0.773,0.77,0.778,0.763,0.763,0.762,0.767,0.748,0.751,0.758,0.768,0.755,0.75,0.748,0.744,0.745,0.741,0.73,0.737,0.729,0.728,0.729,0.727,0.738,0.728,0.737,0.738,0.726,0.709,0.717,0.717,0.716,0.717,0.705,0.709,0.704,0.72,0.706,0.714,0.704,0.71,0.698,0.706,0.704,0.702,0.692,0.693,0.691,0.694,0.693,0.686,0.689,0.693,0.669,0.679,0.687,0.686,0.706]},"calce":{"n":640,"t":[1.009,0.999,0.987,0.969,0.972,0.971,0.969,0.967,0.965,0.954,0.942,0.95,0.934,0.94,0.929,0.926,0.936,0.923,0.961,0.955,0.941,0.933,0.928,0.925,0.917,0.916,0.913,0.911,0.907,0.905,0.902,0.89,0.904,0.908,0.925,0.932,0.92,0.924,0.911,0.905,0.905,0.896,0.906,0.905,0.904,0.903,0.903,0.887,0.885,0.893,0.883,0.879,0.881,0.891,0.877,0.889,0.879,0.89,0.891,0.893,0.894,0.894,0.894,0.882,0.877,0.887,0.917,0.92,0.92,0.919,0.917,0.915,0.9,0.903,0.892,0.887,0.888,0.881,0.89,0.876,0.88,0.871,0.885,0.886,0.886,0.885,0.884,0.884,0.868,0.864,0.869,0.863,0.871,0.859,0.859,0.861,0.856,0.866,0.853,0.864,0.866,0.868,0.869,0.869,0.869,0.854,0.852,0.854,0.851,0.862,0.85,0.855,0.852,0.849,0.847,0.851,0.858,0.859,0.865,0.86,0.865,0.869,0.861,0.865,0.86,0.859,0.864,0.857,0.86,0.864,0.865,0.865,0.865,0.865,0.858,0.873,0.873,0.872,0.877,0.868,0.862,0.86,0.851,0.861,0.863,0.863,0.861,0.86,0.859,0.836,0.845,0.839,0.849,0.83,0.827,0.841,0.828,0.833,0.825,0.821,0.83,0.821,0.824,0.818,0.817,0.823,0.824,0.823,0.822,0.82,0.817,0.811,0.807,0.813,0.801,0.8,0.803,0.796,0.8,0.789,0.79,0.796,0.796,0.797,0.797,0.797,0.781,0.789,0.778,0.782,0.776,0.774,0.778,0.766,0.763,0.775,0.767,0.775,0.776,0.776,0.776,0.775,0.771,0.775,0.761,0.759,0.765,0.758,0.764,0.752,0.74,0.738,0.703,0.694],"p":[0.972,0.968,0.971,0.964,0.97,0.973,0.974,0.979,0.979,0.974,0.96,0.971,0.958,0.961,0.951,0.953,0.96,0.949,0.959,0.956,0.945,0.945,0.943,0.943,0.935,0.936,0.934,0.938,0.932,0.935,0.934,0.918,0.89,0.935,0.915,0.943,0.932,0.937,0.925,0.925,0.93,0.92,0.928,0.928,0.928,0.934,0.933,0.918,0.912,0.926,0.906,0.908,0.903,0.919,0.903,0.914,0.909,0.92,0.92,0.924,0.923,0.924,0.922,0.905,0.903,0.917,0.897,0.915,0.916,0.916,0.915,0.913,0.896,0.899,0.891,0.885,0.896,0.884,0.892,0.878,0.881,0.88,0.886,0.892,0.894,0.894,0.893,0.894,0.869,0.867,0.883,0.867,0.881,0.856,0.858,0.872,0.86,0.867,0.852,0.868,0.866,0.872,0.875,0.875,0.878,0.856,0.855,0.856,0.846,0.866,0.845,0.851,0.852,0.849,0.842,0.838,0.851,0.854,0.864,0.852,0.861,0.865,0.854,0.855,0.852,0.848,0.861,0.851,0.85,0.862,0.856,0.857,0.858,0.858,0.851,0.86,0.86,0.857,0.862,0.849,0.836,0.843,0.826,0.846,0.852,0.855,0.851,0.85,0.846,0.816,0.828,0.814,0.837,0.808,0.81,0.831,0.805,0.813,0.807,0.797,0.814,0.799,0.802,0.804,0.801,0.811,0.811,0.813,0.813,0.808,0.8,0.796,0.795,0.8,0.79,0.786,0.793,0.781,0.787,0.777,0.778,0.783,0.784,0.788,0.791,0.79,0.766,0.777,0.763,0.768,0.769,0.767,0.774,0.757,0.755,0.772,0.763,0.772,0.778,0.78,0.779,0.778,0.767,0.778,0.768,0.765,0.773,0.767,0.771,0.769,0.766,0.762,0.726,0.72]}}};
+const L={v_mean:["Mean discharge voltage","V"],v_std:["Discharge voltage std","V"],i_mean:["Mean discharge current","A"],t_mean:["Mean temperature","°C"],t_max:["Max temperature","°C"],t_rise:["Temperature rise","°C"],chg_cc:["Charge CC time","s"],chg_cv:["Charge CV time","s"],chg_time:["Total charge time","s"],re:["Electrolyte resistance Re","Ω"],rct:["Charge-transfer resistance Rct","Ω"],ir:["Internal resistance","Ω"],cycle:["Cycle number","#"]};
+const REG=[["Linear Regression",.0230,.0170],["Random Forest",.0295,.0115],["XGBoost",.0295,.0111],["LightGBM",.0291,.0111],["SVR",.0622,.0275]];
+const CLF=[["Random Forest",.836,.917],["XGBoost",.808,.902],["LightGBM",.797,.896],["SVM (RBF)",.801,.711],["Logistic Regression",.754,.739]];
+let ds="nasa",ex=null;const $=i=>document.getElementById(i);
+function table(el,rows,fmt,lowBest){const b=[0,1].map(j=>(lowBest?Math.min:Math.max)(...rows.map(r=>r[j+1])));
+ el.innerHTML="<tr><th>Model</th><th>NASA</th><th>CALCE</th></tr>"+rows.map(r=>"<tr><td>"+r[0]+"</td>"+[1,2].map(j=>"<td"+(r[j]===b[j-1]?' class="b"':"")+">"+fmt(r[j])+"</td>").join("")+"</tr>").join("")}
+function build(){const m=P[ds];$("inputs").innerHTML=m.features.map(k=>`<div class="f"><label for="i_${k}">${L[k][0]} <small>(${L[k][1]})</small></label><input id="i_${k}" type="number" step="any" data-k="${k}"></div>`).join("");
+ $("exSeg").innerHTML=m.examples.map((e,i)=>`<button data-e="${i}">${e.label}</button>`).join("");
+ $("info").innerHTML=`Demo model: linear regression trained on all cells except <b>${m.hold}</b>. The examples are real cycles of that unseen cell (held-out RMSE ${m.rmse}). The best models in the paper are random forests and boosted trees; this page uses the linear model so it can run in the browser.`;
+ load(1)}
+function load(i){const e=P[ds].examples[i];ex=e;P[ds].features.forEach(k=>$("i_"+k).value=e.x[k]);document.querySelectorAll("#exSeg button").forEach((b,j)=>b.classList.toggle("on",j===i));run()}
+function run(){const m=P[ds];let y=m.b;m.features.forEach((k,j)=>{const v=parseFloat($("i_"+k).value);y+=m.coef[j]*((isNaN(v)?m.mean[j]:v)-m.mean[j])/m.scale[j]});
+ const c=y>=.9?["Healthy","var(--ok)"]:y>=.8?["Degraded","var(--warn)"]:["End-of-life","var(--bad)"];
+ $("soh").textContent=y.toFixed(3);const b=$("cls");b.textContent=c[0];b.style.background=c[1];
+ $("dot").style.left=Math.max(0,Math.min(100,(y-.6)/.4*100))+"%";
+ const same=ex&&m.features.every(k=>parseFloat($("i_"+k).value)===ex.x[k]);
+ $("cmp").textContent=same?`True SoH of this cycle: ${ex.soh.toFixed(3)} (error ${Math.abs(y-ex.soh).toFixed(3)}).`:"Edit the values to see how the estimate changes."}
+$("dsSeg").onclick=e=>{const d=e.target.dataset.d;if(!d)return;ds=d;document.querySelectorAll("#dsSeg button").forEach(b=>b.classList.toggle("on",b.dataset.d===d));build();if(!$("pG").classList.contains("hide"))draw()};
+$("exSeg").onclick=e=>{if(e.target.dataset.e!==undefined)load(+e.target.dataset.e)};
+$("inputs").oninput=run;
+const SH={nasa:[["Mean discharge voltage",.0685],["Mean discharge current",.0137],["Cycle number",.0135],["Charge CC time",.0124],["Rct",.0038],["Re",.0022]],calce:[["Cycle number",.0395],["Charge CC time",.0169],["Total charge time",.0049],["Mean discharge voltage",.0034],["Internal resistance",.0016],["Mean discharge current",.0011]]};
+const LK={nasa:[["Linear Regression",.0114,.0230],["Random Forest",.0093,.0295],["XGBoost",.0070,.0295],["SVR",.0089,.0622]],calce:[["Linear Regression",.0160,.0170],["Random Forest",.0045,.0115],["XGBoost",.0045,.0111],["SVR",.0068,.0275]]};
+const CM={nasa:[[183,23,0],[14,122,22],[0,16,256]],calce:[[1151,138,0],[66,1702,40],[0,53,765]]};
+const svg=(h,b)=>`<svg viewBox="0 0 560 ${h}" width="100%" role="img">${b}</svg>`;
+function hb(rows,fmt,col){const mx=Math.max(...rows.map(r=>r[1]));return svg(rows.length*30+8,rows.map((r,i)=>{const w=Math.max(2,r[1]/mx*270);return `<text x="0" y="${i*30+19}">${r[0]}</text><rect x="185" y="${i*30+5}" width="${w}" height="18" rx="3" fill="${col}"/><text x="${191+w}" y="${i*30+19}" class="mut">${fmt(r[1])}</text>`}).join(""))}
+function draw(){const t=P.traj[ds],n=t.t.length,l=44,W=560,H=250,y=v=>12+(1.05-v)/.4*(H-46),x=i=>l+i/(n-1)*(W-l-10);
+ const pth=a=>a.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join("");
+ let g=[.7,.8,.9,1].map(v=>`<line x1="${l}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v==.8||v==.9?'stroke-dasharray="5 4"':""}/><text x="0" y="${y(v)+4}" class="mut">${v.toFixed(2)}</text>`).join("");
+ g+=[0,.5,1].map(f=>`<text x="${l+f*(W-l-10)-8}" y="${H-18}" class="mut">${Math.round(f*(t.n-1))}</text>`).join("")+`<text x="${W/2-20}" y="${H-2}">cycle</text>`;
+ g+=`<path d="${pth(t.t)}" fill="none" stroke="var(--fg)" stroke-width="2.5"/><path d="${pth(t.p)}" fill="none" stroke="var(--blue)" stroke-width="2"/>`;
+ g+=`<rect x="${W-170}" y="8" width="12" height="3" fill="var(--fg)"/><text x="${W-153}" y="13">true SoH</text><rect x="${W-170}" y="24" width="12" height="3" fill="var(--blue)"/><text x="${W-153}" y="29">estimated SoH</text>`;
+ $("gT").textContent=`True vs estimated SoH of unseen cell ${P[ds].hold}`;$("g1").innerHTML=svg(H,g);
+ $("g2").innerHTML=hb(REG.map(r=>[r[0],r[ds=="nasa"?1:2]]),v=>v.toFixed(4),"var(--blue)");
+ const q=LK[ds];$("g3").innerHTML=svg(q.length*58+34,`<rect x="0" y="2" width="12" height="12" fill="var(--warn)"/><text x="18" y="13">shuffled K-fold (leaky)</text><rect x="200" y="2" width="12" height="12" fill="var(--blue)"/><text x="218" y="13">by cell (honest)</text>`+q.map((r,i)=>{const mx=.063,a=r[1]/mx*250,b=r[2]/mx*250,o=i*58+30;return `<text x="0" y="${o+14}">${r[0]}</text><rect x="150" y="${o}" width="${a}" height="14" fill="var(--warn)"/><text x="${156+a}" y="${o+12}" class="mut">${r[1].toFixed(4)}</text><rect x="150" y="${o+17}" width="${b}" height="14" fill="var(--blue)"/><text x="${156+b}" y="${o+29}" class="mut">${r[2].toFixed(4)}</text>`}).join(""));
+ $("g4").innerHTML=hb(SH[ds],v=>v.toFixed(4),"var(--ok)");
+ const m=CM[ds],nm=["Healthy","Degraded","EOL"];$("g5").innerHTML=svg(250,`<text x="150" y="14" class="mut">predicted</text>`+nm.map((a,j)=>`<text x="${120+j*100}" y="34" class="mut">${a}</text>`).join("")+m.map((r,i)=>{const s=r.reduce((a,b)=>a+b,0);return `<text x="0" y="${i*64+80}" class="mut">true ${nm[i]}</text>`+r.map((v,j)=>{const p=v/s;return `<rect x="${110+j*100}" y="${i*64+44}" width="96" height="60" rx="6" fill="var(--blue)" opacity="${.12+.88*p}"/><text x="${158+j*100}" y="${i*64+80}" text-anchor="middle" ${p>.5?'class="w"':""}>${v}</text>`}).join("")}).join(""))}
+function tab(n){["P","R","G"].forEach(k=>{$("p"+k).classList.toggle("hide",k!==n);$("t"+k).classList.toggle("on",k===n)});if(n==="G")draw()}
+$("tP").onclick=()=>tab("P");$("tR").onclick=()=>tab("R");$("tG").onclick=()=>tab("G");
+table($("tReg"),REG,v=>v.toFixed(4),true);table($("tClf"),CLF,v=>v.toFixed(3),false);build();
+</script></body></html>
