@@ -1,0 +1,22 @@
+analysis,item,value,extra,silhouette,davies_bouldin,calinski_harabasz,ARI_vs_health_class,NMI_vs_health_class,ARI_vs_cell,NMI_vs_cell
+PCA,PC1,0.4433,cumulative=0.443,,,,,,,
+PCA,PC2,0.3196,cumulative=0.763,,,,,,,
+PCA,PC3,0.146,cumulative=0.909,,,,,,,
+PCA,PC4,0.0764,cumulative=0.985,,,,,,,
+PCA,PC5,0.0128,cumulative=0.998,,,,,,,
+PCA,PC6,0.0019,cumulative=1.000,,,,,,,
+PCA,PC7,0.0,cumulative=1.000,,,,,,,
+clustering,"K-Means, k=2",,,0.4439,1.1513,2203.856,,,,
+clustering,"Hierarchical (Ward), k=2",,,0.4436,1.1503,2202.9396,,,,
+clustering,"K-Means, k=3",,,0.4599,0.8668,2138.2012,0.0476,0.0352,0.2571,0.5299
+clustering,"Hierarchical (Ward), k=3",,,0.4599,0.8533,2127.4017,0.0445,0.037,0.2589,0.5459
+clustering,"K-Means, k=4",,,0.4241,0.8618,2642.9531,,,,
+clustering,"Hierarchical (Ward), k=4",,,0.4263,0.8395,2449.4434,,,,
+clustering,"K-Means, k=5",,,0.3477,1.0096,2392.6562,,,,
+clustering,"Hierarchical (Ward), k=5",,,0.4157,0.7449,2280.9697,,,,
+clustering,"K-Means, k=6",,,0.4388,0.7142,2406.5561,,,,
+clustering,"Hierarchical (Ward), k=6",,,0.3377,0.9562,2291.6737,,,,
+clustering,"K-Means, k=7",,,0.3604,0.8634,2537.8659,,,,
+clustering,"Hierarchical (Ward), k=7",,,0.3501,0.8885,2356.9567,,,,
+clustering,"K-Means, k=8",,,0.3852,0.7853,2679.0936,,,,
+clustering,"Hierarchical (Ward), k=8",,,0.3623,0.7822,2474.9171,,,,

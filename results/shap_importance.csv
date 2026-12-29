@@ -1,0 +1,14 @@
+,nasa,calce
+Mean discharge voltage,0.0685,0.0034
+Mean discharge current,0.0137,0.0011
+Cycle number,0.0135,0.0395
+Charge CC time,0.0124,0.0169
+Charge-transfer resistance (Rct),0.0038,
+Electrolyte resistance (Re),0.0022,
+Discharge voltage std,0.0012,0.0003
+Mean temperature,0.0006,
+Temperature rise,0.0005,
+Charge CV time,0.0005,0.0008
+Max temperature,0.0004,
+Total charge time,0.0004,0.0049
+Internal resistance,,0.0016

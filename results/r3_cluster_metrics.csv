@@ -1,0 +1,29 @@
+dataset,method,k,inertia,silhouette,davies_bouldin,calinski_harabasz
+nasa,K-Means,2,4302.0622,0.3563,1.149,397.0088
+nasa,Hierarchical (Ward),2,,0.3399,1.1903,366.0622
+nasa,K-Means,3,3491.3167,0.298,1.3325,317.7117
+nasa,Hierarchical (Ward),3,,0.3347,1.2082,296.69
+nasa,K-Means,4,2786.4079,0.3458,0.9287,318.2667
+nasa,Hierarchical (Ward),4,,0.3403,0.9123,301.0962
+nasa,K-Means,5,2091.5372,0.3784,0.8743,369.9093
+nasa,Hierarchical (Ward),5,,0.3491,0.9075,329.6837
+nasa,K-Means,6,1715.5822,0.3931,0.8339,387.8174
+nasa,Hierarchical (Ward),6,,0.3597,0.8831,351.2462
+nasa,K-Means,7,1409.9913,0.3997,0.8407,415.3216
+nasa,Hierarchical (Ward),7,,0.3536,0.8635,362.0983
+nasa,K-Means,8,1183.6557,0.4115,0.872,440.5422
+nasa,Hierarchical (Ward),8,,0.3655,0.9184,385.4108
+calce,K-Means,2,17531.19,0.4439,1.1513,2203.856
+calce,Hierarchical (Ward),2,,0.4436,1.1503,2202.9396
+calce,K-Means,3,13092.8555,0.4599,0.8668,2138.2012
+calce,Hierarchical (Ward),3,,0.4599,0.8533,2127.4017
+calce,K-Means,4,9052.556,0.4241,0.8618,2642.9531
+calce,Hierarchical (Ward),4,,0.4263,0.8395,2449.4434
+calce,K-Means,5,7948.7292,0.3477,1.0096,2392.6562
+calce,Hierarchical (Ward),5,,0.4157,0.7449,2280.9697
+calce,K-Means,6,6719.8381,0.4388,0.7142,2406.5561
+calce,Hierarchical (Ward),6,,0.3377,0.9562,2291.6737
+calce,K-Means,7,5596.9652,0.3604,0.8634,2537.8659
+calce,Hierarchical (Ward),7,,0.3501,0.8885,2356.9567
+calce,K-Means,8,4725.0707,0.3852,0.7853,2679.0936
+calce,Hierarchical (Ward),8,,0.3623,0.7822,2474.9171

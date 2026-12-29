@@ -1,0 +1,4 @@
+,pred_healthy,pred_degraded,pred_EOL
+true_healthy,183,23,0
+true_degraded,14,122,22
+true_EOL,0,16,256

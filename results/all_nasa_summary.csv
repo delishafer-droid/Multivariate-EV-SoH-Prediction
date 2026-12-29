@@ -1,0 +1,30 @@
+model,MAE,MSE,RMSE,R2,task,Accuracy,Precision,Recall,F1
+ANN regressor (MLP 32-16),0.0336,0.0018,0.0412,0.7956,regression,,,,
+Decision Tree regressor,0.0298,0.0016,0.038,0.8528,regression,,,,
+KNN regressor (k=5),0.0327,0.0017,0.0398,0.826,regression,,,,
+LightGBM,0.0229,0.0011,0.0291,0.9052,regression,,,,
+Linear Regression,0.0196,0.0005,0.023,0.9381,regression,,,,
+PCA + Linear Regression,0.0293,0.0016,0.0369,0.8003,regression,,,,
+Random Forest,0.0235,0.0011,0.0295,0.9042,regression,,,,
+SVR,0.0515,0.0054,0.0622,0.5576,regression,,,,
+XGBoost,0.0228,0.0011,0.0295,0.901,regression,,,,
+ANN (MLP 32-16),,,,,classification,0.8745,0.8949,0.8257,0.8241
+Bernoulli NB,,,,,classification,0.8132,0.8351,0.783,0.7634
+Decision Tree (Entropy),,,,,classification,0.8498,0.8184,0.802,0.7842
+Decision Tree (Gini),,,,,classification,0.8617,0.8548,0.833,0.8231
+Gaussian NB,,,,,classification,0.8439,0.8789,0.8433,0.8305
+KNN (k=5),,,,,classification,0.814,0.864,0.7796,0.7685
+LightGBM,,,,,classification,0.8513,0.8426,0.8032,0.7972
+Logistic Regression,,,,,classification,0.8061,0.8438,0.7754,0.7544
+Multinomial NB,,,,,classification,0.7532,0.6713,0.6755,0.5866
+PCA + KNN,,,,,classification,0.8285,0.864,0.8051,0.7984
+PCA + Random Forest,,,,,classification,0.7545,0.8069,0.7384,0.7094
+PCA + SVM RBF,,,,,classification,0.8259,0.8548,0.822,0.7994
+Perceptron,,,,,classification,0.7589,0.7861,0.7126,0.682
+Random Forest (Entropy),,,,,classification,0.8711,0.8679,0.8279,0.8254
+Random Forest (Gini),,,,,classification,0.877,0.8781,0.8375,0.8359
+SVM RBF,,,,,classification,0.8264,0.8551,0.8191,0.8005
+SVM linear,,,,,classification,0.822,0.8563,0.7929,0.7727
+SVM poly (deg 3),,,,,classification,0.7436,0.8525,0.7559,0.7159
+SVM sigmoid,,,,,classification,0.7488,0.7601,0.7349,0.7113
+XGBoost,,,,,classification,0.8532,0.8375,0.8198,0.8084
